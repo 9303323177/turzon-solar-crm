@@ -1,0 +1,17 @@
+{
+  "name": "TURZON SOLAR CRM",
+  "short_name": "TURZON CRM",
+  "description": "Enterprise Solar Business Operations CRM by SYQORVA TECHNOLOGIES",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A1D37",
+  "theme_color": "#0A1D37",
+  "icons": [
+    {
+      "src": "/turzon-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

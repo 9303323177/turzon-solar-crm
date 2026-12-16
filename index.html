@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var saved = localStorage.getItem("turzon-color-scheme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').setAttribute("content", saved);
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+        var accent = localStorage.getItem("turzon-accent-theme");
+        if (accent) {
+          document.documentElement.setAttribute("data-accent", accent);
+        }
+      } catch (e) {}
+    </script>
+    <meta name="theme-color" content="#0B1F3A" />
+    <meta
+      name="description"
+      content="TURZON SOLAR CRM — Enterprise Solar Business Operations, Leads, Sales, Projects & HR Management System. Designed & Developed by SYQORVA TECHNOLOGIES."
+    />
+    <title>TURZON SOLAR CRM | Enterprise Business Operations</title>
+    <link rel="icon" type="image/svg+xml" href="/turzon-mark.svg" />
+    <link rel="apple-touch-icon" href="/turzon-mark.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
