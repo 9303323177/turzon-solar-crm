@@ -819,7 +819,11 @@ export function QuotationsPage() {
             <div className="bg-white text-slate-900 rounded-xl border border-slate-200 p-6 space-y-5">
               <div className="flex items-start justify-between border-b border-slate-200 pb-4">
                 <div className="flex items-center gap-3">
-                  <img src="/turzon-mark.svg" alt="TURZON SOLAR" className="w-12 h-12 rounded-xl" />
+                  <img
+                    src="/images/company-logo.png"
+                    alt="TRUZON SOLAR"
+                    className="h-11 w-auto object-contain"
+                  />
                   <div>
                     <div className="font-display font-extrabold text-xl text-[#0B1F3A]">
                       {companySettings?.company_name ?? "TURZON SOLAR"}

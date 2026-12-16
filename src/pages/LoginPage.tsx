@@ -252,14 +252,18 @@ export function LoginPage() {
         />
 
         <div className="relative z-10 flex items-center gap-3.5">
-          <img src="/turzon-mark.svg" alt="TURZON SOLAR" className="w-11 h-11 rounded-xl shadow-md" />
-          <div>
-            <div className="font-display font-extrabold text-xl tracking-wide text-white">
-              TURZON SOLAR
-            </div>
+          <div className="bg-white rounded-2xl px-3.5 py-2 shadow-lg">
+            <img
+              src="/images/company-logo.png"
+              alt="TRUZON SOLAR"
+              className="h-9 sm:h-10 w-auto object-contain"
+            />
+          </div>
+          <div className="hidden sm:block">
             <div className="text-[11px] uppercase tracking-[0.18em] text-emerald-300 font-semibold">
-              Solar Business Operations
+              Enterprise Solar CRM
             </div>
+            <div className="text-xs text-slate-300">Business Operations Portal</div>
           </div>
         </div>
 

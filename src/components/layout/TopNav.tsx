@@ -78,8 +78,11 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps) {
 
           {paletteOpen && (
             <>
-              <div className="fixed inset-0 z-30" onClick={() => setPaletteOpen(false)} />
-              <div className="absolute right-0 mt-2 w-64 max-h-[75vh] overflow-y-auto crm-surface rounded-2xl shadow-2xl p-2.5 z-40 space-y-1">
+              <div
+                className="fixed inset-0 z-30 bg-slate-950/25 sm:bg-transparent"
+                onClick={() => setPaletteOpen(false)}
+              />
+              <div className="fixed left-3 right-3 top-[70px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[75vh] overflow-y-auto crm-surface rounded-2xl shadow-2xl p-2.5 z-40 space-y-1">
                 <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Theme Colors ({ACCENT_THEMES.length})
                 </div>

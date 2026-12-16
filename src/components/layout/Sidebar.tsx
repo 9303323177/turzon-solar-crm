@@ -76,21 +76,23 @@ export function Sidebar({
     >
       {/* Brand Header */}
       <div className="flex items-center justify-between px-4 h-16 border-b border-[var(--sidebar-border)] shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <img
-            src="/turzon-mark.svg"
-            alt="TURZON SOLAR"
-            className="w-9 h-9 rounded-lg shrink-0 shadow-sm"
-          />
-          {(isMobileDrawer || !collapsed) && (
-            <div className="min-w-0">
-              <div className="font-display font-extrabold text-sm tracking-wide text-[var(--sidebar-text)] truncate">
-                TURZON SOLAR
-              </div>
-              <div className="text-[11px] font-medium text-[var(--sidebar-subtitle)] tracking-wider uppercase truncate">
-                Enterprise CRM
+        <div className="flex items-center gap-2.5 min-w-0">
+          {isMobileDrawer || !collapsed ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="bg-white rounded-xl px-2.5 py-1.5 shadow-xs border border-slate-200/80 shrink-0">
+                <img
+                  src="/images/company-logo.png"
+                  alt="TRUZON SOLAR"
+                  className="h-7 w-auto object-contain"
+                />
               </div>
             </div>
+          ) : (
+            <img
+              src="/images/company-icon.png"
+              alt="TRUZON SOLAR"
+              className="w-9 h-9 rounded-xl bg-white p-1 object-contain shrink-0 shadow-xs"
+            />
           )}
         </div>
 
