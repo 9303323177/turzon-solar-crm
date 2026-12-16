@@ -6,13 +6,17 @@ export function escapeCsvCell(value: unknown): string {
   return str;
 }
 
-export function downloadCsvFile(filename: string, headers: string[], rows: unknown[][]) {
+export function buildCsvBlob(headers: string[], rows: unknown[][]): Blob {
   const lines = [
     headers.map(escapeCsvCell).join(","),
     ...rows.map((row) => row.map(escapeCsvCell).join(",")),
   ];
   const csvContent = "\uFEFF" + lines.join("\r\n");
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  return new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+}
+
+export function downloadCsvFile(filename: string, headers: string[], rows: unknown[][]) {
+  const blob = buildCsvBlob(headers, rows);
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -21,6 +25,38 @@ export function downloadCsvFile(filename: string, headers: string[], rows: unkno
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Opens mobile/OS Share Sheet (allowing direct "Save to Google Drive" or "Google Sheets"
+ * on Android/iOS) or falls back cleanly to standard CSV download on desktop.
+ */
+export async function shareCsvToDrive(
+  filename: string,
+  headers: string[],
+  rows: unknown[][]
+): Promise<"shared" | "downloaded" | "cancelled"> {
+  const blob = buildCsvBlob(headers, rows);
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      const file = new File([blob], filename, { type: "text/csv;charset=utf-8" });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: filename,
+          text: "TRUZON SOLAR CRM Spreadsheet Export",
+        });
+        return "shared";
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return "cancelled";
+      }
+      // Fall through to standard file download
+    }
+  }
+  downloadCsvFile(filename, headers, rows);
+  return "downloaded";
 }
 
 /**

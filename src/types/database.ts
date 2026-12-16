@@ -82,6 +82,8 @@ export interface CompanySettings {
   quotation_validity_days: number;
   quotation_terms: string;
   logo_url: string | null;
+  google_sheets_webhook_url?: string;
+  last_sheets_sync_at?: string | null;
   updated_by: string | null;
   created_at: string;
   updated_at: string;

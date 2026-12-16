@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Copy,
   Database,
+  FileSpreadsheet,
   Loader2,
   Monitor,
   Moon,
@@ -12,6 +15,7 @@ import {
 import { ThemePaletteGrid } from "@/components/ThemePaletteGrid";
 import { useAuth } from "@/contexts/AuthContext";
 import { ACCENT_THEMES, useTheme, type ThemePreference } from "@/contexts/ThemeContext";
+import { GOOGLE_APPS_SCRIPT_TEMPLATE, isValidGoogleScriptUrl } from "@/lib/googleSheetsSync";
 import { supabase } from "@/lib/supabase";
 
 export function SettingsPage() {
@@ -28,6 +32,9 @@ export function SettingsPage() {
   const [defaultTaxPercent, setDefaultTaxPercent] = useState("13.80");
   const [validityDays, setValidityDays] = useState("15");
   const [quotationTerms, setQuotationTerms] = useState("");
+  const [sheetsWebhookUrl, setSheetsWebhookUrl] = useState("");
+  const [copiedScript, setCopiedScript] = useState(false);
+  const [showScript, setShowScript] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,11 +51,17 @@ export function SettingsPage() {
     setDefaultTaxPercent(String(companySettings.default_tax_percent));
     setValidityDays(String(companySettings.quotation_validity_days));
     setQuotationTerms(companySettings.quotation_terms);
+    setSheetsWebhookUrl(companySettings.google_sheets_webhook_url ?? "");
   }, [companySettings]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase || !profile || !companySettings || !canEdit) return;
+
+    if (!isValidGoogleScriptUrl(sheetsWebhookUrl)) {
+      setError("Google Sheets Web App URL must start with https://script.google.com/macros/...");
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -66,6 +79,7 @@ export function SettingsPage() {
         default_tax_percent: Number(defaultTaxPercent) || 0,
         quotation_validity_days: Number(validityDays) || 15,
         quotation_terms: quotationTerms.trim(),
+        google_sheets_webhook_url: sheetsWebhookUrl.trim(),
         updated_by: profile.id,
       })
       .eq("id", companySettings.id);
@@ -309,6 +323,79 @@ export function SettingsPage() {
               onChange={(e) => setQuotationTerms(e.target.value)}
               className="crm-input w-full rounded-xl px-3.5 py-2 text-sm disabled:opacity-60"
             />
+          </div>
+
+          <div className="sm:col-span-2 pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                  Google Drive / Google Sheets Direct Sync (₹0 Setup)
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_TEMPLATE);
+                    setCopiedScript(true);
+                    window.setTimeout(() => setCopiedScript(false), 2500);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+                >
+                  {copiedScript ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  {copiedScript ? "Script Copied!" : "Copy Apps Script"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowScript((s) => !s)}
+                  className="text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+                >
+                  {showScript ? "Hide setup" : "Show 3-step setup"}
+                </button>
+              </div>
+            </div>
+
+            <input
+              type="url"
+              disabled={!canEdit}
+              value={sheetsWebhookUrl}
+              onChange={(e) => setSheetsWebhookUrl(e.target.value)}
+              placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+              className="crm-input w-full rounded-xl px-3.5 py-2 text-sm font-mono disabled:opacity-60"
+            />
+
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Paste your Google Sheet Web App URL and click Save Settings — then use{" "}
+              <strong>Sync to Google Sheet</strong> on the Reports page to push all CRM tables straight into Google Drive.
+            </p>
+
+            {showScript && (
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-3.5 space-y-2 text-xs">
+                <ol className="list-decimal list-inside space-y-1 text-[var(--text-secondary)]">
+                  <li>
+                    Open Google Drive → create a new <strong>Google Sheet</strong> (e.g.{" "}
+                    <em>TRUZON SOLAR CRM Backup</em>).
+                  </li>
+                  <li>
+                    Open <strong>Extensions → Apps Script</strong>, delete existing code, click{" "}
+                    <strong>Copy Apps Script</strong> above and paste it in.
+                  </li>
+                  <li>
+                    Click <strong>Deploy → New deployment → Web app</strong> (Execute as:{" "}
+                    <em>Me</em>, Who has access: <em>Anyone</em>), authorize once, and paste the{" "}
+                    <code>/exec</code> URL above.
+                  </li>
+                </ol>
+                <pre className="max-h-40 overflow-auto rounded-lg bg-slate-950 text-slate-100 p-2.5 text-[11px] font-mono">
+                  {GOOGLE_APPS_SCRIPT_TEMPLATE}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       </form>

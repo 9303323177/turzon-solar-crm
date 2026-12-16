@@ -12,13 +12,14 @@ import {
   Phone,
   Plus,
   Search,
+  Share2,
   Trash2,
   Upload,
   UserPlus,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
-import { downloadCsvFile } from "@/lib/csv";
+import { downloadCsvFile, shareCsvToDrive } from "@/lib/csv";
 import {
   CUSTOMER_CATEGORIES,
   getLeadSourceLabel,
@@ -279,51 +280,65 @@ export function LeadsPage() {
     await loadData();
   };
 
+  const buildLeadsExport = () => ({
+    filename: `turzon_leads_${new Date().toISOString().slice(0, 10)}.csv`,
+    headers: [
+      "Lead ID",
+      "Customer Name",
+      "Mobile",
+      "WhatsApp",
+      "Email",
+      "State",
+      "City",
+      "Category",
+      "Source",
+      "Capacity (kW)",
+      "Monthly Bill",
+      "Estimated Budget",
+      "Calling Executive",
+      "Sales Executive",
+      "Priority",
+      "Status",
+      "Next Follow-up",
+      "Created Date",
+    ],
+    rows: filteredLeads.map((l) => [
+      l.lead_code,
+      l.customer_name,
+      l.mobile_number,
+      l.whatsapp_number ?? "",
+      l.email ?? "",
+      l.state,
+      l.city,
+      l.customer_category,
+      getLeadSourceLabel(l.lead_source),
+      l.solar_capacity_kw ?? "",
+      l.electricity_bill ?? "",
+      l.estimated_budget ?? "",
+      l.assigned_calling_id ? staffNameMap.get(l.assigned_calling_id) ?? "" : "",
+      l.assigned_sales_id ? staffNameMap.get(l.assigned_sales_id) ?? "" : "",
+      l.lead_priority,
+      l.lead_status,
+      l.next_followup_at ?? "",
+      l.created_at,
+    ]),
+  });
+
   const handleExportCsv = () => {
     if (!canExport) return;
-    downloadCsvFile(
-      `turzon_leads_${new Date().toISOString().slice(0, 10)}.csv`,
-      [
-        "Lead ID",
-        "Customer Name",
-        "Mobile",
-        "WhatsApp",
-        "Email",
-        "State",
-        "City",
-        "Category",
-        "Source",
-        "Capacity (kW)",
-        "Monthly Bill",
-        "Estimated Budget",
-        "Calling Executive",
-        "Sales Executive",
-        "Priority",
-        "Status",
-        "Next Follow-up",
-        "Created Date",
-      ],
-      filteredLeads.map((l) => [
-        l.lead_code,
-        l.customer_name,
-        l.mobile_number,
-        l.whatsapp_number ?? "",
-        l.email ?? "",
-        l.state,
-        l.city,
-        l.customer_category,
-        getLeadSourceLabel(l.lead_source),
-        l.solar_capacity_kw ?? "",
-        l.electricity_bill ?? "",
-        l.estimated_budget ?? "",
-        l.assigned_calling_id ? staffNameMap.get(l.assigned_calling_id) ?? "" : "",
-        l.assigned_sales_id ? staffNameMap.get(l.assigned_sales_id) ?? "" : "",
-        l.lead_priority,
-        l.lead_status,
-        l.next_followup_at ?? "",
-        l.created_at,
-      ])
-    );
+    const { filename, headers, rows } = buildLeadsExport();
+    downloadCsvFile(filename, headers, rows);
+  };
+
+  const handleSaveToDrive = async () => {
+    if (!canExport) return;
+    const { filename, headers, rows } = buildLeadsExport();
+    const res = await shareCsvToDrive(filename, headers, rows);
+    if (res === "shared") {
+      setBanner("Leads spreadsheet shared — pick Google Drive or Google Sheets to save.");
+    } else if (res === "downloaded") {
+      setBanner("Leads CSV downloaded — upload or open directly in Google Sheets / Google Drive.");
+    }
   };
 
   const toggleSelect = (id: string) => {
@@ -384,14 +399,25 @@ export function LeadsPage() {
             </button>
           )}
           {canExport && (
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs sm:text-sm font-semibold text-[var(--text-primary)]"
-            >
-              <Download className="w-4 h-4" />
-              Export CSV
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs sm:text-sm font-semibold text-[var(--text-primary)]"
+              >
+                <Download className="w-4 h-4" />
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveToDrive()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300"
+                title="Share CSV to Google Drive or Google Sheets"
+              >
+                <Share2 className="w-4 h-4" />
+                Save to Drive
+              </button>
+            </>
           )}
           {canCreate && (
             <button
