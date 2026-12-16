@@ -16,13 +16,16 @@ import {
   Moon,
   PhoneCall,
   RefreshCw,
+  ShieldCheck,
   Sun,
   Users,
   Wrench,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { ALL_ROLES, ROLE_META } from "@/lib/permissions";
 import { isValidEmail } from "@/lib/validators";
+import type { AppRole } from "@/types/database";
 
 type AuthMode = "password" | "otp_login" | "forgot_password";
 
@@ -41,6 +44,7 @@ export function LoginPage() {
   const { preference, resolvedTheme, setThemePreference } = useTheme();
 
   const [mode, setMode] = useState<AuthMode>("password");
+  const [selectedRole, setSelectedRole] = useState<AppRole | "all">("all");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -94,7 +98,7 @@ export function LoginPage() {
     }
 
     setSubmitting(true);
-    const { error } = await signIn(email, password);
+    const { error } = await signIn(email, password, selectedRole);
     setSubmitting(false);
 
     if (error) {
@@ -140,7 +144,7 @@ export function LoginPage() {
     }
 
     setSubmitting(true);
-    const { error } = await signInWithEmailOtp(email, otpCode);
+    const { error } = await signInWithEmailOtp(email, otpCode, selectedRole);
     setSubmitting(false);
 
     if (error) {
@@ -377,6 +381,31 @@ export function LoginPage() {
               <form onSubmit={handlePasswordSignIn} className="space-y-4" noValidate>
                 <div>
                   <label
+                    htmlFor="login-role"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5"
+                  >
+                    Sign In As (Role)
+                  </label>
+                  <div className="relative">
+                    <ShieldCheck className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <select
+                      id="login-role"
+                      value={selectedRole}
+                      onChange={(e) => setSelectedRole(e.target.value as AppRole | "all")}
+                      className="crm-input w-full rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium"
+                    >
+                      <option value="all">All Roles (Auto-Detect)</option>
+                      {ALL_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {ROLE_META[role].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
                     htmlFor="login-email"
                     className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5"
                   >
@@ -459,6 +488,32 @@ export function LoginPage() {
             {/* MODE 2: Login with 6-Digit Email OTP */}
             {mode === "otp_login" && (
               <form onSubmit={handleVerifyOtpLogin} className="space-y-4" noValidate>
+                <div>
+                  <label
+                    htmlFor="otp-login-role"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5"
+                  >
+                    Sign In As (Role)
+                  </label>
+                  <div className="relative">
+                    <ShieldCheck className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <select
+                      id="otp-login-role"
+                      value={selectedRole}
+                      disabled={otpSent}
+                      onChange={(e) => setSelectedRole(e.target.value as AppRole | "all")}
+                      className="crm-input w-full rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium disabled:opacity-70"
+                    >
+                      <option value="all">All Roles (Auto-Detect)</option>
+                      {ALL_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {ROLE_META[role].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 <div>
                   <label
                     htmlFor="otp-login-email"

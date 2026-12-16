@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
-import { hasModulePermission } from "@/lib/permissions";
+import { hasModulePermission, ROLE_META } from "@/lib/permissions";
 import type {
+  AppRole,
   CompanySettings,
   ModuleKey,
   PermissionAction,
@@ -19,12 +20,20 @@ interface AuthContextValue {
   loading: boolean;
   authError: string | null;
   isConfigured: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string,
+    expectedRole?: AppRole | "all"
+  ) => Promise<{ error: string | null }>;
   requestEmailOtp: (
     email: string,
     purpose: "login" | "reset_password"
   ) => Promise<{ error: string | null; message?: string }>;
-  signInWithEmailOtp: (email: string, otp: string) => Promise<{ error: string | null }>;
+  signInWithEmailOtp: (
+    email: string,
+    otp: string,
+    expectedRole?: AppRole | "all"
+  ) => Promise<{ error: string | null }>;
   resetPasswordWithEmailOtp: (
     email: string,
     otp: string,
@@ -64,9 +73,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const otpProviderRef = useRef<"edge" | "supabase_native">("edge");
+  const expectedRoleRef = useRef<AppRole | "all">("all");
 
-  const loadAuthorizedContext = useCallback(async (userId: string) => {
-    if (!supabase) return;
+  const loadAuthorizedContext = useCallback(async (userId: string): Promise<string | null> => {
+    if (!supabase) return "Supabase is not configured.";
 
     const { data: prof, error: profErr } = await supabase
       .from("profiles")
@@ -75,29 +85,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .maybeSingle();
 
     if (profErr) {
-      setAuthError(`Database authorization error: ${profErr.message}`);
+      const msg = `Database authorization error: ${profErr.message}`;
+      setAuthError(msg);
       setProfile(null);
-      return;
+      return msg;
     }
 
     if (!prof) {
-      setAuthError(
-        "Your authentication account has no CRM employee profile. Contact Super Admin (Boss 1) to provision your profile."
-      );
+      const msg =
+        "Your authentication account has no CRM employee profile. Contact Super Admin (Boss 1) to provision your profile.";
+      expectedRoleRef.current = "all";
+      setAuthError(msg);
       await supabase.auth.signOut();
       setSession(null);
       setProfile(null);
-      return;
+      return msg;
     }
 
     if (!prof.is_active) {
-      setAuthError("Your employee account has been deactivated by administration.");
+      const msg = "Your employee account has been deactivated by administration.";
+      expectedRoleRef.current = "all";
+      setAuthError(msg);
       await supabase.auth.signOut();
       setSession(null);
       setProfile(null);
-      return;
+      return msg;
     }
 
+    const expectedRole = expectedRoleRef.current;
+    if (expectedRole !== "all" && prof.role !== expectedRole) {
+      const msg = `Access denied: This account is registered as ${ROLE_META[prof.role as AppRole].label}, not ${ROLE_META[expectedRole].label}.`;
+      expectedRoleRef.current = "all";
+      setAuthError(msg);
+      await supabase.auth.signOut();
+      setSession(null);
+      setProfile(null);
+      return msg;
+    }
+
+    expectedRoleRef.current = "all";
     setAuthError(null);
     setProfile(prof as Profile);
 
@@ -108,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     setPermissions((perms as RolePermission[]) ?? []);
     setCompanySettings((settings as CompanySettings) ?? null);
+    return null;
   }, []);
 
   const refreshAuthData = useCallback(async () => {
@@ -161,23 +188,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadAuthorizedContext]);
 
-  const signIn = async (email: string, password: string): Promise<{ error: string | null }> => {
+  const signIn = async (
+    email: string,
+    password: string,
+    expectedRole: AppRole | "all" = "all"
+  ): Promise<{ error: string | null }> => {
     if (!supabase) {
       return { error: "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY." };
     }
 
     setAuthError(null);
+    expectedRoleRef.current = expectedRole;
     const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
     });
 
     if (error) {
+      expectedRoleRef.current = "all";
       return { error: error.message };
     }
 
     if (data.user?.id) {
-      await loadAuthorizedContext(data.user.id);
+      const ctxErr = await loadAuthorizedContext(data.user.id);
+      if (ctxErr) return { error: ctxErr };
       // Record login timestamp & audit log (non-blocking if RPC not yet applied)
       await supabase.rpc("record_login_event").then(undefined, () => undefined);
     }
@@ -256,13 +290,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithEmailOtp = async (
     email: string,
-    otp: string
+    otp: string,
+    expectedRole: AppRole | "all" = "all"
   ): Promise<{ error: string | null }> => {
     if (!supabase) {
       return { error: "Supabase is not configured." };
     }
 
     setAuthError(null);
+    expectedRoleRef.current = expectedRole;
     const cleanEmail = email.trim().toLowerCase();
     const cleanOtp = otp.trim();
 
@@ -272,10 +308,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token: cleanOtp,
         type: "email",
       });
-      if (verifyErr) return { error: verifyErr.message };
+      if (verifyErr) {
+        expectedRoleRef.current = "all";
+        return { error: verifyErr.message };
+      }
 
       if (verifyData.user?.id) {
-        await loadAuthorizedContext(verifyData.user.id);
+        const ctxErr = await loadAuthorizedContext(verifyData.user.id);
+        if (ctxErr) return { error: ctxErr };
         await supabase.rpc("record_login_event").then(undefined, () => undefined);
       }
       return { error: null };
@@ -289,11 +329,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data,
       error as { message: string; context?: Response } | null
     );
-    if (errMsg) return { error: errMsg };
+    if (errMsg) {
+      expectedRoleRef.current = "all";
+      return { error: errMsg };
+    }
 
     const tokenHash =
       data && typeof data === "object" && "token_hash" in data ? String(data.token_hash) : "";
     if (!tokenHash) {
+      expectedRoleRef.current = "all";
       return { error: "Failed to verify OTP session token." };
     }
 
@@ -302,10 +346,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       type: "magiclink",
     });
 
-    if (verifyErr) return { error: verifyErr.message };
+    if (verifyErr) {
+      expectedRoleRef.current = "all";
+      return { error: verifyErr.message };
+    }
 
     if (verifyData.user?.id) {
-      await loadAuthorizedContext(verifyData.user.id);
+      const ctxErr = await loadAuthorizedContext(verifyData.user.id);
+      if (ctxErr) return { error: ctxErr };
       await supabase.rpc("record_login_event").then(undefined, () => undefined);
     }
 

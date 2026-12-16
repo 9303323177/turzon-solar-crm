@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { ALL_ROLES, ROLE_META } from "@/lib/permissions";
 import { isValidEmail, isValidPhone } from "@/lib/validators";
@@ -56,6 +56,7 @@ export function EmployeeFormModal({
   });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -198,15 +199,25 @@ export function EmployeeFormModal({
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Initial Password (min 8 chars) *
               </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={values.password}
-                onChange={(e) => setValues({ ...values, password: e.target.value })}
-                placeholder="Strong temporary password"
-                className="crm-input w-full rounded-xl px-3.5 py-2 text-sm"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={values.password}
+                  onChange={(e) => setValues({ ...values, password: e.target.value })}
+                  placeholder="Strong temporary password"
+                  className="crm-input w-full rounded-xl pl-3.5 pr-10 py-2 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           )}
 
