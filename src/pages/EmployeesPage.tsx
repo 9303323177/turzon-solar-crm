@@ -80,12 +80,14 @@ export function EmployeesPage() {
 
   const invokeManageEmployee = async (body: Record<string, unknown>): Promise<string | null> => {
     if (!supabase) return "Supabase is not configured.";
-    const { data, error: fnErr } = await supabase.functions.invoke("manage-employee", { body });
-    if (fnErr) {
-      return `Admin Edge Function error (${fnErr.message}). Ensure 'manage-employee' is deployed on Supabase.`;
+    const { data, error: rpcErr } = await supabase.rpc("admin_manage_employee", {
+      payload: body,
+    });
+    if (rpcErr) {
+      return rpcErr.message;
     }
     if (data && typeof data === "object" && "error" in data && data.error) {
-      return String(data.error);
+      return String((data as { error: unknown }).error);
     }
     return null;
   };
