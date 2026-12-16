@@ -27,6 +27,10 @@ Thumbs.db
 *.sln
 *.sw?
 
-# Supabase local temp
+# Supabase local temp & Vercel
 supabase/.temp
 supabase/.branches
+.vercel
+
+.vercel
+.env*
